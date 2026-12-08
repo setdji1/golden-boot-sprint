@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golden Boot Sprint</title>
+<style>body{margin:0;font-family:system-ui;background:#0b3d1e;color:#fff;display:grid;place-items:center;min-height:100vh}main{text-align:center}canvas{background:linear-gradient(#2e9e4f,#1d7a38);border:4px solid #fff;border-radius:12px;max-width:94vw;touch-action:none}button{font-size:18px;padding:10px 22px;border-radius:10px;border:0;cursor:pointer}</style></head>
+<body><main><h1>⚽ Golden Boot Sprint</h1><p>Move with ← → or drag. Aim with ↑ ↓, hold SPACE / press-and-hold to charge, release to shoot. Score as many as you can in 60 seconds — golden target = 3 points!</p>
+<canvas id="c" width="640" height="420"></canvas><p id="hud"></p><button id="start">Kick off</button></main>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hud=document.getElementById('hud');
+let keys={},px=320,aim=0,power=0,charging=false,ball=null,score=0,shots=0,time=60,playing=false,last=0;
+let target={x:200+Math.random()*240,y:60+Math.random()*60,gold:Math.random()<.3};
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){charging=true;e.preventDefault()}});
+addEventListener('keyup',e=>{keys[e.key]=false;if(e.key===' '&&charging){shoot();charging=false}});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag=e.offsetX;charging=true});
+cv.addEventListener('pointermove',e=>{if(drag!==null){px=Math.max(40,Math.min(600,e.offsetX))}});
+cv.addEventListener('pointerup',()=>{if(charging)shoot();charging=false;drag=null});
+function shoot(){if(!playing||ball)return;const a=-Math.PI/2+aim,s=4+power*9;ball={x:px,y:380,vx:Math.cos(a)*s,vy:Math.sin(a)*s};shots++;power=0}
+function newTarget(){target={x:90+Math.random()*460,y:45+Math.random()*80,gold:Math.random()<.3}}
+function step(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(playing){time-=dt;if(time<=0){playing=false;time=0}
+  if(keys.ArrowLeft)px=Math.max(40,px-320*dt);if(keys.ArrowRight)px=Math.min(600,px+320*dt);
+  if(keys.ArrowUp)aim=Math.max(-.7,aim-1.4*dt);if(keys.ArrowDown)aim=Math.min(.7,aim+1.4*dt);
+  if(charging)power=Math.min(1,power+dt*1.2);
+  if(ball){ball.x+=ball.vx;ball.y+=ball.vy;ball.vy+=.12;
+   if(Math.hypot(ball.x-target.x,ball.y-target.y)<26){score+=target.gold?3:1;ball=null;newTarget()}
+   else if(ball.y<-20||ball.x<-20||ball.x>660)ball=null;}}
+ draw();hud.textContent=playing||time<60?`⏱ ${Math.ceil(time)}s · Score ${score} · Shots ${shots}`:'';
+ requestAnimationFrame(step)}
+function draw(){x.clearRect(0,0,640,420);
+ x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=3;x.strokeRect(120,20,400,110);x.beginPath();x.arc(320,420,90,Math.PI,0);x.stroke();
+ x.fillStyle=target.gold?'gold':'#ff4757';x.beginPath();x.arc(target.x,target.y,22,0,7);x.fill();
+ x.fillStyle='#fff';x.font='20px system-ui';x.textAlign='center';x.fillText(target.gold?'★':'◎',target.x,target.y+7);
+ // player
+ x.fillStyle='#ffd32a';x.beginPath();x.arc(px,392,16,0,7);x.fill();x.fillStyle='#111';x.fillText('👟',px,399);
+ // aim + power
+ x.strokeStyle='#fff';x.setLineDash([6,6]);x.beginPath();x.moveTo(px,380);x.lineTo(px+Math.sin(aim)*90,380-Math.cos(aim)*90);x.stroke();x.setLineDash([]);
+ x.fillStyle='#333';x.fillRect(220,404,200,10);x.fillStyle=power>.85?'#ff4757':'#2ed573';x.fillRect(220,404,200*power,10);
+ if(ball){x.fillStyle='#fff';x.beginPath();x.arc(ball.x,ball.y,11,0,7);x.fill();x.fillStyle='#111';x.fillText('⚽',ball.x,ball.y+6)}
+ if(!playing&&time===0){x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,640,420);x.fillStyle='#fff';x.font='bold 34px system-ui';x.fillText('Full time! Score: '+score,320,200);x.font='20px system-ui';x.fillText(shots?Math.round(score/shots*100)+'% points per shot':'',320,235)}}
+document.getElementById('start').onclick=()=>{score=0;shots=0;time=60;ball=null;power=0;playing=true;newTarget()};
+requestAnimationFrame(step);
+</script></body></html>
